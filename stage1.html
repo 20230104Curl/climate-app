@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stage 1 - 気候帯分類</title>
+<style>
+  :root {
+    --bg1: #eef4ff; --bg2: #f7fbff; --card: #ffffff; --ink: #1f2a44; --muted: #64748b;
+    --line: #dbe5f0; --accent: #2563eb; --accent2: #38bdf8;
+    --shadow-soft: 0 6px 18px rgba(15,23,42,.06);
+  }
+  * { box-sizing: border-box; }
+  
+  html, body {
+    height: 100vh; margin: 0; overflow: hidden;
+    font-family: "Yu Gothic", sans-serif; color: var(--ink); background: #f8fafc;
+  }
+  
+  .app-container { height: 100vh; max-width: 1600px; margin: 0 auto; display: grid; grid-template-columns: 240px 1fr; gap: 24px; padding: 20px; }
+  
+  /* サイドバー */
+  .sidebar { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px; box-shadow: var(--shadow-soft); display: flex; flex-direction: column; gap: 16px; }
+  .sidebar h2 { margin: 0; font-size: 22px; color: var(--accent); }
+  .btn { padding: 14px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; text-align: center; border: none; text-decoration: none; display: block; color: #fff;}
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 4px 12px rgba(37,99,235,0.2); }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(37,99,235,0.3); }
+  .btn-ghost { background: #fff; border: 2px solid var(--line); color: var(--muted); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger-outline { background: #fff; border: 2px solid #fca5a5; color: #ef4444; }
+  .btn-danger-outline:hover { background: #fef2f2; border-color: #ef4444; }
+
+  /* メインエリア */
+  .main-content { display: flex; flex-direction: column; gap: 16px; height: 100%; overflow: hidden; }
+  
+  .prompt-box { flex-shrink: 0; background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 16px 24px; box-shadow: var(--shadow-soft); border-left: 6px solid var(--accent); }
+  .prompt-box h3 { margin: 0; font-size: 20px; color: var(--ink); display: flex; align-items: center; gap: 12px; }
+
+  /* ワークスペース */
+  .workspace { flex-grow: 1; min-height: 0; background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 20px; box-shadow: var(--shadow-soft); display: flex; flex-direction: column; gap: 20px; overflow: hidden; }
+  
+  /* 写真バンク */
+  .bank { 
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 16px; 
+    background: #f1f5f9; border: 2px dashed #cbd5e1; border-radius: 16px; 
+    min-height: 260px; align-items: flex-start; align-content: flex-start;
+  }
+  .bank .img-wrapper { width: 110px; height: 110px; }
+  
+  /* 気候帯の枠 */
+  .zones-grid { flex-grow: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+  .zone { background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .zone-title { font-size: 18px; font-weight: 900; padding: 8px 12px; border-radius: 24px; color: #fff; width: 100%; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+  
+  /* 枠内のコンテンツ */
+  .zone-content { 
+    display: flex; flex-wrap: wrap; gap: 8px; width: 100%; justify-content: center; align-content: flex-start;
+    flex-grow: 1; border: 2px dashed #e2e8f0; border-radius: 12px; padding: 12px; overflow-y: auto; 
+  }
+  .zone-content .img-wrapper { width: 82px; height: 82px; }
+  
+  /* 画像ラッパー共通設定 */
+  .img-wrapper { border-radius: 12px; overflow: hidden; border: 3px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.15); cursor: grab; background: #e2e8f0; transition: transform 0.2s, width 0.2s, height 0.2s; }
+  .img-wrapper:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(37,99,235,0.25); }
+  .img-wrapper:active { cursor: grabbing; }
+  .img-wrapper img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  
+  .img-wrapper.correct { border-color: #22c55e; box-shadow: 0 0 0 5px #22c55e; }
+  .img-wrapper.wrong { border-color: #ef4444; box-shadow: 0 0 0 5px #ef4444; }
+  
+  /* ゾーンのテーマカラー */
+  .z-nettai { background: #ef4444; } .z-kansou { background: #f97316; } .z-ontai { background: #22c55e; } .z-reitai { background: #3b82f6; } .z-kantai { background: #0ea5e9; } .z-kouzan { background: #8b5cf6; }
+  
+  /* 下部アクションエリア */
+  .action-row { flex-shrink: 0; display: flex; gap: 16px; align-items: stretch; height: 80px; }
+  .explain-box { flex-grow: 1; background: #fff; border: 2px solid #bae6fd; border-radius: 16px; padding: 12px 24px; position: relative; overflow: hidden; box-shadow: var(--shadow-soft); display: flex; flex-direction: column; justify-content: center; }
+  .explain-box::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: #0ea5e9; }
+  .explain-title { font-size: 13px; font-weight: 900; color: #0284c7; margin-bottom: 4px; }
+  .explain-text { font-size: 16px; line-height: 1.6; font-weight: bold; margin: 0; }
+  .next-btn { flex-shrink: 0; width: 220px; font-size: 20px; }
+  
+  .check-btn-wrap { display: flex; justify-content: center; margin-top: 8px; }
+  
+  /* アニメーション関連 */
+  .mark-svg { width: 240px; height: 240px; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9999; display: none; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.2)); }
+  .celebrate { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(255,255,255,0.9); z-index: 9998; }
+  .celebrate-box { text-align: center; }
+  .celebrate h1 { font-size: 48px; color: #c026d3; margin: 0 0 16px 0; }
+  .celebrate p { font-size: 24px; color: var(--accent); font-weight: bold; margin: 0 0 32px 0; }
+  @keyframes confetti { 0% { transform: translateY(-20px) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+  .confetti-piece { position: fixed; top: -20px; width: 10px; height: 16px; border-radius: 2px; z-index: 9997; pointer-events: none; animation: confetti 2200ms linear forwards; }
+
+  /* 拡大表示エリアのデザイン */
+  #hoverPreview {
+    position: fixed;
+    width: 260px; /* 少し大きめにしました */
+    height: 260px;
+    border: 4px solid #fff;
+    border-radius: 16px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+    background-color: #fff;
+    background-size: cover;
+    background-position: center;
+    z-index: 10000;
+    pointer-events: none;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="markOk" class="mark-svg">
+  <svg viewBox="0 0 260 260"><path d="M50 135 C80 60, 180 55, 214 120 C235 160, 205 212, 135 220 C70 228, 40 180, 50 135" fill="none" stroke="#dc2626" stroke-width="20" stroke-linecap="round"/></svg>
+</div>
+<div id="markNg" class="mark-svg">
+  <svg viewBox="0 0 260 260"><path d="M70 70 L190 190 M190 70 L70 190" fill="none" stroke="#2563eb" stroke-width="24" stroke-linecap="round"/></svg>
+</div>
+
+<div class="celebrate" id="celebrate">
+  <div class="celebrate-box">
+    <h1>分類マスター！</h1>
+    <p>18枚の写真すべて完璧に分類できました！</p>
+    <a href="index.html" class="btn btn-primary" style="width: 200px; margin: 0 auto;">トップへ戻る</a>
+  </div>
+</div>
+
+<div class="app-container">
+  <div class="sidebar">
+    <h2>Stage 1</h2>
+    <button class="btn btn-primary" id="startBtn">チャレンジ開始</button>
+    <button class="btn btn-danger-outline" id="resetBtn">すべて元に戻す</button>
+    <a href="index.html" class="btn btn-ghost">トップに戻る</a>
+  </div>
+
+  <div class="main-content">
+    <div class="prompt-box">
+      <h3 id="promptText">衣食住の写真を、当てはまる気候帯へドラッグして分類しましょう！</h3>
+    </div>
+    
+    <div class="workspace">
+      <div class="bank" id="bank"></div>
+      
+      <div class="zones-grid">
+        <div class="zone">
+          <div class="zone-title z-nettai">熱帯</div>
+          <div class="zone-content" id="zone_熱帯"></div>
+        </div>
+        <div class="zone">
+          <div class="zone-title z-kansou">乾燥帯</div>
+          <div class="zone-content" id="zone_乾燥帯"></div>
+        </div>
+        <div class="zone">
+          <div class="zone-title z-ontai">温帯</div>
+          <div class="zone-content" id="zone_温帯"></div>
+        </div>
+        <div class="zone">
+          <div class="zone-title z-reitai">冷帯</div>
+          <div class="zone-content" id="zone_冷帯"></div>
+        </div>
+        <div class="zone">
+          <div class="zone-title z-kantai">寒帯</div>
+          <div class="zone-content" id="zone_寒帯"></div>
+        </div>
+        <div class="zone">
+          <div class="zone-title z-kouzan">高山</div>
+          <div class="zone-content" id="zone_高山"></div>
+        </div>
+      </div>
+      
+      <div class="check-btn-wrap" id="checkWrap" style="display: none;">
+        <button class="btn btn-primary" id="checkBtn" style="font-size: 22px; padding: 16px 48px; border-radius: 30px;">判定する</button>
+      </div>
+
+      <div class="action-row" id="actionArea" style="display: none;">
+        <div class="explain-box">
+          <div class="explain-title">💡 ポイント</div>
+          <p class="explain-text" id="explainText"></p>
+        </div>
+        <button class="btn btn-primary next-btn" id="nextBtn">間違ったものを戻す</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const stage7Data = [
+  { id: "01c", src: "01c.png", zone: "熱帯" }, { id: "01h", src: "01h.png", zone: "熱帯" }, { id: "01e", src: "01e.png", zone: "熱帯" },
+  { id: "02c", src: "02c.png", zone: "乾燥帯" }, { id: "02h", src: "02h.png", zone: "乾燥帯" }, { id: "02e", src: "02e.png", zone: "乾燥帯" },
+  { id: "03c", src: "03c.png", zone: "温帯" }, { id: "03h", src: "03h.png", zone: "温帯" }, { id: "03e", src: "03e.png", zone: "温帯" },
+  { id: "04c", src: "04c.png", zone: "冷帯" }, { id: "04h", src: "04h.png", zone: "冷帯" }, { id: "04e", src: "04e.png", zone: "冷帯" },
+  { id: "05c", src: "05c.png", zone: "寒帯" }, { id: "05h", src: "05h.png", zone: "寒帯" }, { id: "05e", src: "05e.png", zone: "寒帯" },
+  { id: "06c", src: "06c.png", zone: "高山" }, { id: "06h", src: "06h.png", zone: "高山" }, { id: "06e", src: "06e.png", zone: "高山" }
+];
+
+function shuffle(arr) { const a=[...arr]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]} return a; }
+
+function reqFS() {
+  const e = document.documentElement;
+  if (e.requestFullscreen) e.requestFullscreen().catch(()=>{});
+  else if (e.webkitRequestFullscreen) e.webkitRequestFullscreen();
+}
+
+function playSound(type) {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+  const ctx = new AudioCtx();
+  const osc = ctx.createOscillator(), gain = ctx.createGain();
+  osc.connect(gain); gain.connect(ctx.destination);
+  
+  if (type === 'ok') { osc.frequency.setValueAtTime(700, ctx.currentTime); osc.frequency.setValueAtTime(920, ctx.currentTime + 0.08); } 
+  else if (type === 'ng') { osc.frequency.setValueAtTime(320, ctx.currentTime); osc.frequency.setValueAtTime(220, ctx.currentTime + 0.10); } 
+  else if (type === 'clear') {
+    [523, 659, 784, 1046].forEach((n, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.setValueAtTime(n, ctx.currentTime + i * 0.15); g.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.15);
+      g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + i * 0.15 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.15 + 0.3);
+      o.start(ctx.currentTime + i * 0.15); o.stop(ctx.currentTime + i * 0.15 + 0.32);
+    }); return;
+  }
+  gain.gain.setValueAtTime(0.0001, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + 0.02); gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.25);
+  osc.start(); osc.stop(ctx.currentTime + 0.26);
+}
+
+function showMark(ok) {
+  const el = document.getElementById(ok ? 'markOk' : 'markNg');
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 1000);
+}
+
+let items = [];
+let assignments = {};
+let isChecked = false;
+
+document.getElementById('startBtn').addEventListener('click', () => { reqFS(); startGame(); });
+document.getElementById('checkBtn').addEventListener('click', checkAnswer);
+document.getElementById('nextBtn').addEventListener('click', handleNextAction);
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (isChecked) return; 
+  assignments = {};
+  document.getElementById('actionArea').style.display = 'none';
+  document.getElementById('checkWrap').style.display = 'flex';
+  renderState();
+});
+
+function startGame() {
+  items = shuffle([...stage7Data]);
+  assignments = {};
+  isChecked = false;
+  
+  document.getElementById('actionArea').style.display = 'none';
+  document.getElementById('checkWrap').style.display = 'flex';
+  
+  renderState();
+}
+
+function renderState() {
+  const bank = document.getElementById('bank');
+  bank.innerHTML = '';
+  
+  items.forEach(d => {
+    if (!assignments[d.id]) {
+      bank.appendChild(createImageEl(d));
+    }
+  });
+  
+  bank.ondragover = e => e.preventDefault();
+  bank.ondrop = e => {
+    if(isChecked) return;
+    const id = e.dataTransfer.getData('text');
+    if (assignments[id]) { delete assignments[id]; renderState(); }
+  };
+
+  ['熱帯','乾燥帯','温帯','冷帯','寒帯','高山'].forEach(zoneName => {
+    const zoneContent = document.getElementById(`zone_${zoneName}`);
+    zoneContent.innerHTML = '';
+    
+    zoneContent.ondragover = e => e.preventDefault();
+    zoneContent.ondrop = e => {
+      if(isChecked) return;
+      const id = e.dataTransfer.getData('text');
+      if (id) { assignments[id] = zoneName; renderState(); }
+    };
+    
+    items.forEach(d => {
+      if (assignments[d.id] === zoneName) {
+        zoneContent.appendChild(createImageEl(d));
+      }
+    });
+  });
+}
+
+function createImageEl(d) {
+  const w = document.createElement('div');
+  w.className = 'img-wrapper';
+  w.draggable = !isChecked; 
+  w.innerHTML = `<img src="${d.src}">`;
+  w.ondragstart = e => e.dataTransfer.setData('text', d.id);
+  
+  if (isChecked) {
+    if (assignments[d.id] === d.zone) w.classList.add('correct');
+    else w.classList.add('wrong');
+  }
+  return w;
+}
+
+function checkAnswer() {
+  if (Object.keys(assignments).length < 18) {
+    document.getElementById('checkWrap').style.display = 'none';
+    document.getElementById('actionArea').style.display = 'flex';
+    document.getElementById('explainText').innerHTML = '<span style="color:#b91c1c;">まだ分類していない写真があります！</span> すべて枠に入れてください。';
+    document.getElementById('nextBtn').textContent = '続きをやる';
+    return;
+  }
+  
+  isChecked = true;
+  let correct = 0;
+  items.forEach(d => { if (assignments[d.id] === d.zone) correct++; });
+  
+  renderState(); 
+  
+  document.getElementById('checkWrap').style.display = 'none';
+  document.getElementById('actionArea').style.display = 'flex';
+  
+  if (correct === 18) {
+    playSound('ok'); showMark(true);
+    document.getElementById('explainText').innerHTML = `<span style="color:#15803d;">大正解！</span> すべて完璧に分類できました！`;
+    document.getElementById('nextBtn').textContent = '結果を見る';
+  } else {
+    playSound('ng'); showMark(false);
+    document.getElementById('explainText').innerHTML = `<span style="color:#b91c1c;">18枚中 ${correct}枚 正解です。</span><br>赤枠は間違っています。「戻す」を押してやり直そう！`;
+    document.getElementById('nextBtn').textContent = '間違ったものを戻す';
+  }
+}
+
+function handleNextAction() {
+  const btnText = document.getElementById('nextBtn').textContent;
+  
+  if (btnText === '結果を見る') {
+    playSound('clear');
+    document.getElementById('celebrate').style.display = 'flex';
+    for(let i=0; i<60; i++) {
+      const d = document.createElement('div'); d.className = 'confetti-piece';
+      d.style.left = Math.random()*100 + 'vw';
+      d.style.background = ['#f43f5e','#22c55e','#3b82f6','#eab308','#a855f7','#f97316'][Math.floor(Math.random()*6)];
+      d.style.animationDuration = (1500 + Math.random()*1000) + 'ms';
+      document.body.appendChild(d);
+    }
+  } 
+  else if (btnText === '間違ったものを戻す') {
+    isChecked = false;
+    Object.keys(assignments).forEach(id => {
+      const actualZone = items.find(x => x.id === id).zone;
+      if (assignments[id] !== actualZone) delete assignments[id];
+    });
+    document.getElementById('actionArea').style.display = 'none';
+    document.getElementById('checkWrap').style.display = 'flex';
+    renderState();
+  }
+  else if (btnText === '続きをやる') {
+    document.getElementById('actionArea').style.display = 'none';
+    document.getElementById('checkWrap').style.display = 'flex';
+  }
+}
+
+/* =========================================
+   ★修正箇所: 拡大表示（プレビュー）機能のスクリプト
+   ========================================= */
+const previewPane = document.createElement('div');
+previewPane.id = 'hoverPreview';
+document.body.appendChild(previewPane);
+
+// マウスが画像（の枠）に乗ったとき
+document.addEventListener('mouseover', (e) => {
+  // マウスが乗った要素が .img-wrapper かどうかを判定
+  if (e.target.classList && e.target.classList.contains('img-wrapper')) {
+    const img = e.target.querySelector('img'); // 枠の中にある画像を取得
+    if (img) {
+      previewPane.style.display = 'block';
+      previewPane.style.backgroundImage = `url(${img.src})`;
+    }
+  }
+});
+
+// マウスが動いているとき（カーソルに追従させる）
+document.addEventListener('mousemove', (e) => {
+  if (previewPane.style.display === 'block') {
+    let x = e.clientX + 15; // カーソルの少し右
+    let y = e.clientY + 15; // カーソルの少し下
+
+    // 画面の右端や下端ではみ出さないように位置を調整
+    if (x + 260 > window.innerWidth) x = e.clientX - 275;
+    if (y + 260 > window.innerHeight) y = e.clientY - 275;
+    
+    previewPane.style.left = x + 'px';
+    previewPane.style.top = y + 'px';
+  }
+});
+
+// マウスが画像から離れたとき
+document.addEventListener('mouseout', (e) => {
+  if (e.target.classList && e.target.classList.contains('img-wrapper')) {
+    previewPane.style.display = 'none';
+  }
+});
+
+// ドラッグ中はプレビューが邪魔にならないよう非表示にする
+document.addEventListener('dragstart', () => {
+  previewPane.style.display = 'none';
+});
+</script>
+</body>
+</html>

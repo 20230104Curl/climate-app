@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stage 7 - 描く！クリエイター</title>
+<style>
+  :root {
+    --bg1: #eef4ff; --bg2: #f7fbff; --card: #ffffff; --ink: #1f2a44; --muted: #64748b;
+    --line: #dbe5f0; --accent: #2563eb; --accent2: #38bdf8;
+    --shadow-soft: 0 6px 18px rgba(15,23,42,.06);
+  }
+  * { box-sizing: border-box; }
+  
+  html, body {
+    height: 100vh; margin: 0; overflow: hidden;
+    font-family: "Yu Gothic", sans-serif; color: var(--ink); background: #f8fafc;
+  }
+  
+  .app-container { height: 100vh; max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 260px 1fr; gap: 24px; padding: 20px; }
+  
+  /* サイドバー */
+  .sidebar { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px; box-shadow: var(--shadow-soft); display: flex; flex-direction: column; gap: 16px; }
+  .sidebar h2 { margin: 0; font-size: 22px; color: var(--accent); }
+  .btn { padding: 14px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; text-align: center; border: none; text-decoration: none; display: block; color: #fff;}
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 4px 12px rgba(37,99,235,0.2); }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(37,99,235,0.3); }
+  .btn-ghost { background: #fff; border: 2px solid var(--line); color: var(--muted); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  
+  /* ルール説明ボックス */
+  .rule-box { background: #fff5f5; border: 1px solid #fecaca; padding: 12px; border-radius: 12px; font-size: 13px; color: #b91c1c; line-height: 1.5; font-weight: bold; }
+
+  .stat-box { background: #f8fafc; padding: 16px; border-radius: 16px; border: 1px solid var(--line); }
+  .stat-label { font-size: 13px; color: var(--muted); font-weight: bold; margin-bottom: 8px; }
+  .stat-value { font-size: 24px; font-weight: 900; color: var(--accent); margin-bottom: 12px; }
+  .progress-bg { height: 10px; background: #e2e8f0; border-radius: 5px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.4s ease; }
+
+  /* メインエリア */
+  .main-content { display: flex; flex-direction: column; gap: 16px; height: 100%; overflow: hidden; }
+  
+  .prompt-box { flex-shrink: 0; background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 16px 24px; box-shadow: var(--shadow-soft); border-left: 6px solid var(--accent); }
+  .prompt-box h3 { margin: 0; font-size: 22px; color: var(--ink); display: flex; align-items: center; gap: 12px; }
+  .hemisphere-tag { color: var(--accent); font-weight: 900; font-size: 26px; }
+
+  /* コントロール */
+  .s5-controls { flex-shrink: 0; display: flex; gap: 16px; justify-content: center; }
+  .s5-toggle { flex: 1; max-width: 240px; padding: 12px 20px; font-size: 18px; font-weight: 900; border-radius: 16px; cursor: pointer; transition: 0.2s; border: 3px solid; background: #fff; }
+  .s5-toggle.temp { border-color: #f43f5e; color: #f43f5e; }
+  .s5-toggle.temp.active { background: #f43f5e; color: #fff; box-shadow: 0 6px 16px rgba(244,63,94,0.3); transform: translateY(-2px); }
+  .s5-toggle.rain { border-color: #0284c7; color: #0284c7; }
+  .s5-toggle.rain.active { background: #0284c7; color: #fff; box-shadow: 0 6px 16px rgba(2,132,199,0.3); transform: translateY(-2px); }
+
+  /* キャンバス */
+  .graph-wrap { flex-grow: 1; min-height: 0; background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 16px; box-shadow: var(--shadow-soft); display: flex; justify-content: center; align-items: center; user-select: none; touch-action: none; cursor: crosshair; overflow: hidden; }
+  canvas { height: 100%; max-height: 450px; width: auto; aspect-ratio: 5 / 3; border-radius: 12px; }
+
+  .check-btn-wrap { flex-shrink: 0; text-align: center; }
+  .check-btn-wrap button { font-size: 20px; padding: 12px 48px; border-radius: 30px; width: auto; display: inline-block; }
+
+  /* アクションエリア */
+  .action-row { flex-shrink: 0; display: flex; gap: 16px; align-items: stretch; height: 80px; }
+  .explain-box { flex-grow: 1; background: #fff; border: 2px solid #bae6fd; border-radius: 16px; padding: 8px 20px; position: relative; overflow: hidden; box-shadow: var(--shadow-soft); display: flex; flex-direction: column; justify-content: center; }
+  .explain-box::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: #0ea5e9; }
+  .explain-title { font-size: 13px; font-weight: 900; color: #0284c7; margin-bottom: 4px; }
+  .explain-text { font-size: 16px; line-height: 1.5; font-weight: bold; margin: 0; }
+  .next-btn { flex-shrink: 0; width: 200px; font-size: 20px; }
+
+  /* アニメーション */
+  .mark-svg { width: 240px; height: 240px; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9999; display: none; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.2)); }
+  .celebrate { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(255,255,255,0.9); z-index: 9998; }
+  .celebrate-box { text-align: center; }
+  .celebrate h1 { font-size: 48px; color: #c026d3; margin: 0 0 16px 0; }
+  .celebrate p { font-size: 24px; color: var(--accent); font-weight: bold; margin: 0 0 32px 0; }
+  @keyframes confetti { 0% { transform: translateY(-20px) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+  .confetti-piece { position: fixed; top: -20px; width: 10px; height: 16px; border-radius: 2px; z-index: 9997; pointer-events: none; animation: confetti 2200ms linear forwards; }
+</style>
+</head>
+<body>
+
+<div id="markOk" class="mark-svg">
+  <svg viewBox="0 0 260 260"><path d="M50 135 C80 60, 180 55, 214 120 C235 160, 205 212, 135 220 C70 228, 40 180, 50 135" fill="none" stroke="#dc2626" stroke-width="20" stroke-linecap="round"/></svg>
+</div>
+<div id="markNg" class="mark-svg">
+  <svg viewBox="0 0 260 260"><path d="M70 70 L190 190 M190 70 L70 190" fill="none" stroke="#2563eb" stroke-width="24" stroke-linecap="round"/></svg>
+</div>
+
+<div class="celebrate" id="celebrate">
+  <div class="celebrate-box">
+    <h1>クリエイター達成！</h1>
+    <p>7つのグラフを完璧に作れました！</p>
+    <a href="index.html" class="btn btn-primary" style="width: 200px; margin: 0 auto;">トップへ戻る</a>
+  </div>
+</div>
+
+<div class="app-container">
+  <div class="sidebar">
+    <h2>Stage 7</h2>
+    <button class="btn btn-primary" id="startBtn">チャレンジ開始</button>
+    <a href="index.html" class="btn btn-ghost">トップに戻る</a>
+    
+    <div class="rule-box">
+      ⚠️ ルール<br>
+      正解判定をもらうまで、次のグラフには進めません。アドバイスをしっかり読んで、粘り強く挑戦しよう！
+    </div>
+
+    <div class="stat-box" style="margin-top: auto;">
+      <div class="stat-label">進行状況</div>
+      <div class="stat-value" id="progressValue">- / 7</div>
+      <div class="progress-bg"><div class="progress-fill" id="progressBar"></div></div>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="prompt-box">
+      <h3 id="promptText">左の「チャレンジ開始」を押してください。</h3>
+    </div>
+    
+    <div class="s5-controls">
+      <button id="btnTemp" class="s5-toggle temp active">🌡️ 気温をなぞる</button>
+      <button id="btnRain" class="s5-toggle rain">🌧️ 降水量をなぞる</button>
+    </div>
+    
+    <div class="graph-wrap">
+      <canvas id="s5Canvas" width="750" height="450"></canvas>
+    </div>
+
+    <div class="check-btn-wrap" id="checkWrap" style="display: none;">
+      <button class="btn btn-primary" id="checkBtn">これで判定！</button>
+    </div>
+
+    <div class="action-row" id="actionArea" style="visibility: hidden;">
+      <div class="explain-box">
+        <div class="explain-title">💡 アドバイス</div>
+        <p class="explain-text" id="explainText">ここに判定結果が表示されます。</p>
+      </div>
+      <button class="btn btn-primary next-btn" id="nextBtn">次へ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const climateOrder = ["熱帯雨林気候", "サバナ気候", "砂漠気候", "ステップ気候", "西岸海洋性気候", "地中海性気候", "温暖湿潤気候", "冷帯気候", "ツンドラ気候", "氷雪気候", "高山気候"];
+const climateMeta = {
+  "熱帯雨林気候": { emoji: "🌴" }, "サバナ気候":   { emoji: "🦒" }, "砂漠気候":     { emoji: "🐫" },
+  "ステップ気候": { emoji: "🦓" }, "西岸海洋性気候":{ emoji: "🌳" }, "地中海性気候": { emoji: "🍋" },
+  "温暖湿潤気候": { emoji: "🌸" }, "冷帯気候":     { emoji: "🌲" }, "ツンドラ気候": { emoji: "⛄" }, 
+  "氷雪気候":     { emoji: "🐧" }, "高山気候":     { emoji: "⛰️" }
+};
+
+function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function reqFS() {
+  const e = document.documentElement;
+  if (e.requestFullscreen) e.requestFullscreen().catch(()=>{});
+  else if (e.webkitRequestFullscreen) e.webkitRequestFullscreen();
+}
+
+function playSound(type) {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+  const ctx = new AudioCtx();
+  const osc = ctx.createOscillator(), gain = ctx.createGain();
+  osc.connect(gain); gain.connect(ctx.destination);
+  
+  if (type === 'ok') { osc.frequency.setValueAtTime(700, ctx.currentTime); osc.frequency.setValueAtTime(920, ctx.currentTime + 0.08); } 
+  else if (type === 'ng') { osc.frequency.setValueAtTime(320, ctx.currentTime); osc.frequency.setValueAtTime(220, ctx.currentTime + 0.10); } 
+  else if (type === 'clear') {
+    [523, 659, 784, 1046].forEach((n, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.setValueAtTime(n, ctx.currentTime + i * 0.15); g.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.15);
+      g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + i * 0.15 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.15 + 0.3);
+      o.start(ctx.currentTime + i * 0.15); o.stop(ctx.currentTime + i * 0.15 + 0.32);
+    }); return;
+  }
+  gain.gain.setValueAtTime(0.0001, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + 0.02); gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.25);
+  osc.start(); osc.stop(ctx.currentTime + 0.26);
+}
+
+function showMark(ok) {
+  const el = document.getElementById(ok ? 'markOk' : 'markNg');
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 1000);
+}
+
+function drawGraph(canvas, graph) {
+  const ctx = canvas.getContext('2d'); const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+  const plot = { left: 44, right: w - 44, top: 24, bottom: h - 36 }; const pw = plot.right - plot.left, ph = plot.bottom - plot.top;
+  ctx.strokeStyle = '#f1f5f9'; ctx.lineWidth = 1;
+  [0, 100, 200, 300].forEach(v => { const y = plot.bottom - (v / 300) * ph; ctx.beginPath(); ctx.moveTo(plot.left, y); ctx.lineTo(plot.right, y); ctx.stroke(); });
+  ctx.strokeStyle = '#cbd5e1'; ctx.strokeRect(plot.left, plot.top, pw, ph);
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'right'; ctx.font = 'bold 14px sans-serif';
+  [0, 100, 200, 300].forEach(v => { ctx.fillStyle = '#0284c7'; ctx.fillText(v, plot.left - 8, plot.bottom - (v / 300) * ph); });
+  ctx.textAlign = 'left';
+  [-40, -20, 0, 20, 40].forEach(v => { ctx.fillStyle = '#e11d48'; ctx.fillText(v, plot.right + 8, plot.bottom - ((v + 40) / 80) * ph); });
+  const mw = pw / 12;
+  graph.rain.forEach((v, i) => { const x = plot.left + i * mw, y = plot.bottom - (v / 300) * ph, barH = plot.bottom - y; if (barH > 0) { const grad = ctx.createLinearGradient(0, y, 0, plot.bottom); grad.addColorStop(0, '#38bdf8'); grad.addColorStop(1, '#0284c7'); ctx.fillStyle = grad; ctx.fillRect(x + 2, y, mw - 4, barH); } });
+  ctx.beginPath(); graph.temp.forEach((v, i) => { const x = plot.left + mw * (i + 0.5), y = plot.bottom - ((v + 40) / 80) * ph; if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }); ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 3; ctx.stroke();
+  graph.temp.forEach((v, i) => { const x = plot.left + mw * (i + 0.5), y = plot.bottom - ((v + 40) / 80) * ph; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2; ctx.stroke(); });
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = '#475569'; ctx.font = 'bold 14px sans-serif';
+  for (let i = 0; i < 12; i++) { ctx.fillText(i + 1, plot.left + mw * (i + 0.5), plot.bottom + 10); }
+}
+
+let questions = [];
+let currentIndex = 0;
+let editMode = 'temp';
+let userTemp = [];
+let userRain = [];
+let isDrawing = false;
+let canvas = document.getElementById('s5Canvas');
+
+document.getElementById('startBtn').addEventListener('click', () => { reqFS(); startGame(); });
+document.getElementById('checkBtn').addEventListener('click', checkAnswer);
+document.getElementById('nextBtn').addEventListener('click', nextQuestion);
+
+document.getElementById('btnTemp').addEventListener('click', () => { editMode = 'temp'; document.getElementById('btnTemp').classList.add('active'); document.getElementById('btnRain').classList.remove('active'); });
+document.getElementById('btnRain').addEventListener('click', () => { editMode = 'rain'; document.getElementById('btnRain').classList.add('active'); document.getElementById('btnTemp').classList.remove('active'); });
+
+function handleMove(e) {
+  if (!isDrawing) return;
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const x = (clientX - rect.left) * scaleX;
+  const y = (clientY - rect.top) * scaleY;
+  const plotLeft = 44, plotRight = canvas.width - 44, plotTop = 24, plotBottom = canvas.height - 36;
+  if (x < plotLeft || x > plotRight) return;
+  const mw = (plotRight - plotLeft) / 12;
+  const ph = plotBottom - plotTop;
+  let i = Math.floor((x - plotLeft) / mw);
+  if (i < 0) i = 0; if (i > 11) i = 11;
+  if (editMode === 'temp') {
+    let val = ((plotBottom - y) / ph) * 80 - 40;
+    userTemp[i] = Math.max(-40, Math.min(40, val));
+  } else {
+    let val = ((plotBottom - y) / ph) * 300;
+    userRain[i] = Math.max(0, Math.min(300, val));
+  }
+  drawGraph(canvas, { temp: userTemp, rain: userRain });
+}
+
+canvas.addEventListener('mousedown', (e) => { isDrawing = true; handleMove(e); });
+canvas.addEventListener('mousemove', handleMove);
+window.addEventListener('mouseup', () => { isDrawing = false; });
+canvas.addEventListener('touchstart', (e) => { isDrawing = true; handleMove(e); }, { passive: false });
+canvas.addEventListener('touchmove', handleMove, { passive: false });
+window.addEventListener('touchend', () => { isDrawing = false; });
+
+function startGame() {
+  questions = shuffle([...climateOrder]).slice(0, 7).map(c => {
+    // ★修正：冷帯気候の場合は南半球を選ばないようにする
+    let hemi = (c === "冷帯気候") ? "北半球" : (Math.random() > 0.5 ? "北半球" : "南半球");
+    return { climate: c, hemisphere: hemi };
+  });
+  currentIndex = 0;
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[currentIndex];
+  const meta = climateMeta[q.climate];
+  document.getElementById('progressValue').textContent = `${currentIndex + 1} / 7`;
+  document.getElementById('progressBar').style.width = `${(currentIndex / 7) * 100}%`;
+  document.getElementById('promptText').innerHTML = `<span style="font-size:32px">${meta.emoji}</span> <span><span class="hemisphere-tag">【${q.hemisphere}】</span> の <b style="color:var(--accent);">${q.climate}</b> の雨温図を描いてみよう！</span>`;
+  document.getElementById('actionArea').style.visibility = 'hidden';
+  document.getElementById('checkWrap').style.display = 'block';
+  editMode = 'temp';
+  document.getElementById('btnTemp').classList.add('active');
+  document.getElementById('btnRain').classList.remove('active');
+  userTemp = Array(12).fill(10);
+  userRain = Array(12).fill(50);
+  drawGraph(canvas, { temp: userTemp, rain: userRain });
+}
+
+function checkUserGraph(c, hemisphere, temp, rain) {
+  const maxT = Math.max(...temp); const minT = Math.min(...temp);
+  const summerIdx = hemisphere === "北半球" ? [5,6,7] : [11,0,1]; 
+  const winterIdx = hemisphere === "北半球" ? [11,0,1] : [5,6,7]; 
+  const midTemp = (temp[5]+temp[6]+temp[7])/3; 
+  const edgeTemp = (temp[11]+temp[0]+temp[1])/3; 
+  const summerR = rain[summerIdx[0]] + rain[summerIdx[1]] + rain[summerIdx[2]];
+  const winterR = rain[winterIdx[0]] + rain[winterIdx[1]] + rain[winterIdx[2]];
+  const maxR = Math.max(...rain); const minR = Math.min(...rain);
+  const sumR = rain.reduce((a, b) => a + b, 0);
+  let errors = [];
+  if (c !== "熱帯雨林気候" && c !== "氷雪気候" && c !== "高山気候") {
+    if (hemisphere === "北半球" && midTemp < edgeTemp) {
+      errors.push("北半球のグラフになっていますか？真ん中（6〜8月）の気温が高くなる「山型」にしましょう。");
+    } else if (hemisphere === "南半球" && midTemp > edgeTemp) {
+      errors.push("南半球のグラフになっていますか？真ん中（6〜8月）の気温が下がる「谷型（U字）」にしましょう。");
+    }
+  }
+  switch(c) {
+    case "熱帯雨林気候":
+      if (minT < 18) errors.push("赤道に近いので一年中もっと暑いはずです！気温を上げよう。");
+      if (minR < 60) errors.push("「乾季」はありません。一年中たくさん雨を降らせよう！");
+      break;
+    case "サバナ気候":
+      if (minT < 18) errors.push("赤道に近いので一年中もっと暑いはずです！気温を上げよう。");
+      if (minR > 50) errors.push("雨がほとんど降らない「乾季」を作ろう。");
+      if (maxR < 120) errors.push("雨が集中して降る「雨季」を作ろう。");
+      if (summerR < winterR) errors.push(`${hemisphere}のサバナ気候は「夏」に雨季が来ます。雨の時期を見直そう！`);
+      break;
+    case "砂漠気候":
+      if (maxR > 30 || sumR > 150) errors.push("雨が多すぎます！一年を通してほとんど雨が降らない形にしよう。");
+      break;
+    case "ステップ気候":
+      if (maxR <= 30) errors.push("砂漠よりは少し雨が降ります。短い雨季を作ろう。");
+      if (maxR > 100 || sumR > 600) errors.push("雨が多すぎます！樹木が育たない程度の少なめの雨量です。");
+      break;
+    case "地中海性気候":
+      if (summerR >= winterR) errors.push(`${hemisphere}の地中海性気候は「夏」が乾燥し、「冬」に雨が降ります。雨の時期を見直そう！`);
+      if (minT <= 0) errors.push("冬はそこまで寒くならないよ（0度以上）。");
+      if (maxT < 20) errors.push("夏の気温をもう少し上げよう。");
+      break;
+    case "西岸海洋性気候":
+      if (maxT >= 24) errors.push("夏はそこまで暑くならないはずです。");
+      if (minT < 0) errors.push("暖流の影響で冬も0度以上あるはずです。");
+      if ((maxR - minR) > 80) errors.push("一年を通して雨の量はだいたい同じくらい（平ら）です。");
+      break;
+    case "温暖湿潤気候":
+      if (maxT < 22) errors.push("夏はもっと暑くなるはず！");
+      if (summerR <= winterR) errors.push(`${hemisphere}の温暖湿潤気候は「夏」に雨が多くなります。雨の時期を見直そう！`);
+      if (minT < -5) errors.push("冬は極端に冷え込まないはずです。");
+      break;
+    case "冷帯気候":
+      if (maxT < 10) errors.push("短い夏の間は10度以上になるはずです。");
+      if (minT > -3) errors.push("冬は非常に寒く、夏と冬の気温差が大きいはずです。");
+      break;
+    case "ツンドラ気候":
+      if (maxT >= 10) errors.push("一番暖かい月でも10度未満の厳しい寒さです。");
+      if (maxT < 0) errors.push("短い夏の間だけは、0度を超えます。");
+      break;
+    case "氷雪気候":
+      if (maxT >= 0) errors.push("一年中、一度も0度を超えない氷の世界です。気温をすべてマイナスにしよう。");
+      break;
+    case "高山気候":
+      if (maxT > 22 || minT < 5) errors.push("一年を通して10〜15度前後の涼しい「常春」になります。気温を全体的に調整しよう。");
+      if ((maxT - minT) > 10) errors.push("赤道付近の高山なので、季節による気温の変化がほとんどありません。折れ線を「真っ平ら」に近づけよう。");
+      break;
+  }
+  return errors;
+}
+
+function checkAnswer() {
+  const q = questions[currentIndex];
+  const errors = checkUserGraph(q.climate, q.hemisphere, userTemp, userRain);
+  document.getElementById('actionArea').style.visibility = 'visible';
+  if (errors.length === 0) {
+    playSound('ok'); showMark(true);
+    document.getElementById('checkWrap').style.display = 'none';
+    document.getElementById('explainText').innerHTML = `<span style="color:#15803d;">大正解！完璧です！🎉</span><br>「${q.hemisphere}の${q.climate}」の特徴を見事に表現できています！`;
+    document.getElementById('progressBar').style.width = `${((currentIndex + 1) / 7) * 100}%`;
+    document.getElementById('nextBtn').style.display = 'block';
+    document.getElementById('nextBtn').textContent = (currentIndex === 6) ? '結果を見る' : '次の問題へ';
+  } else {
+    playSound('ng'); showMark(false);
+    let hintText = `<span style="color:#b91c1c;">おしい！もう少し調整してみよう：</span><br>`;
+    errors.forEach(e => { hintText += `・${e}<br>`; });
+    document.getElementById('explainText').innerHTML = hintText;
+    document.getElementById('nextBtn').style.display = 'none';
+  }
+}
+
+function nextQuestion() {
+  if (currentIndex < 6) {
+    currentIndex++;
+    renderQuestion();
+  } else {
+    playSound('clear');
+    document.getElementById('celebrate').style.display = 'flex';
+    for(let i=0; i<60; i++) {
+      const d = document.createElement('div'); d.className = 'confetti-piece';
+      d.style.left = Math.random()*100 + 'vw';
+      d.style.background = ['#f43f5e','#22c55e','#3b82f6','#eab308','#a855f7','#f97316'][Math.floor(Math.random()*6)];
+      d.style.animationDuration = (1500 + Math.random()*1000) + 'ms';
+      document.body.appendChild(d);
+    }
+  }
+}
+</script>
+</body>
+</html>

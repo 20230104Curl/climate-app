@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>世界の気候 要点暗記</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Klee+One:wght@600&display=swap');
+    body {
+      font-family: 'UD デジタル 教科書体 NP-B', 'UD デジタル 教科書体 NK-B', 'Yu Kyokasho', 'YuKyokasho', 'Klee One', sans-serif;
+      /* ページ全体のスクロールを禁止 */
+      overflow: hidden; 
+      margin: 0;
+      padding: 0;
+    }
+    .hide-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .hide-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* カスタムスクロールバー（コンテンツが多い場合のみ枠内でスクロール） */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9; 
+      border-radius: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1; 
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const climateData = [
+      {
+        id: 'tropical',
+        title: "熱帯",
+        icon: "☀️",
+        color: "bg-red-500",
+        lightColor: "bg-red-50",
+        description: "一年中気温が高く、季節の変化がほとんどない。",
+        features: [
+          "[[熱帯雨林気候]] ：一年中雨が多く、午後に[[スコール]]という激しい雨が降る。",
+          "[[サバナ気候]] ：雨の多い[[雨季]]と、雨の少ない[[乾季]]がはっきり分かれている。"
+        ],
+        lifestyle: [
+          { label: "衣", icon: "👕", text: "風通しがよく、強い日差しや虫から肌を守る薄手の服。" },
+          { label: "食", icon: "🍽️", text: "[[キャッサバ]]やタロいも、ヤムいも、バナナなどを主食とする。" },
+          { label: "住", icon: "🏠", text: "湿気や熱を逃がし、害虫や浸水を防ぐための[[高床式住居]]に住む。" }
+        ]
+      },
+      {
+        id: 'dry',
+        title: "乾燥帯",
+        icon: "🏜️",
+        color: "bg-orange-500",
+        lightColor: "bg-orange-50",
+        description: "降水量がきわめて少なく、樹木がほとんど育たない。",
+        features: [
+          "[[砂漠気候]] ：一年中雨がほとんど降らず、岩や砂が一面に広がる。",
+          "[[ステップ気候]] ：砂漠の周辺に分布し、短い雨季にわずかな草が生える。"
+        ],
+        lifestyle: [
+          { label: "衣", icon: "👕", text: "強い日差しと乾燥から肌を守り、水分の蒸発を防ぐために[[全身を覆う]]ゆったりした服。" },
+          { label: "食", icon: "🍽️", text: "[[オアシス]]のまわりでとれる[[なつめやし]]や小麦、羊などの肉・乳製品。" },
+          { label: "住", icon: "🏠", text: "強い日差しを遮り、夜の冷え込みを防ぐため、壁が厚い[[日干しれんが]]の家。屋根は平ら。" }
+        ]
+      },
+      {
+        id: 'temperate',
+        title: "温帯",
+        icon: "🍃",
+        color: "bg-green-500",
+        lightColor: "bg-green-50",
+        description: "季節の変化がはっきりしており、緯度の中間に位置して過ごしやすい。",
+        features: [
+          "[[温暖湿潤気候]] ：日本など。夏は高温多湿、冬は寒くなる。一年中雨が降る。",
+          "[[地中海性気候]] ：夏に雨が非常に少なく、[[乾燥]]するのが大きな特徴。",
+          "[[西岸海洋性気候]] ：[[偏西風]]と暖流の影響で、[[高緯度]]のわりに冬も温かく気温差が小さい。"
+        ],
+        lifestyle: [
+          { label: "衣", icon: "👕", text: "[[四季]]に合わせて衣替えを行い、気温の変化に対応する。" },
+          { label: "食", icon: "🍽️", text: "アジアでは[[米]]、ヨーロッパでは[[小麦]]が主食。地中海沿岸ではオリーブやぶどうの栽培が盛ん。" },
+          { label: "住", icon: "🏠", text: "地域により多様。地中海沿岸では、強い日差しを反射するために[[壁を白く塗った]]石造りの家が多い。" }
+        ]
+      },
+      {
+        id: 'subarctic',
+        title: "冷帯/亜寒帯",
+        icon: "🌲",
+        color: "bg-teal-500",
+        lightColor: "bg-teal-50",
+        description: "冬の寒さが厳しく、夏と冬の気温差が大きい。北半球の北部にのみ分布。",
+        features: [
+          "冬はマイナス30度を下回ることもある。[[タイガ]]と呼ばれる広大な[[針葉樹林]]が広がっている。"
+        ],
+        lifestyle: [
+          { label: "衣", icon: "👕", text: "獣の皮や厚手のウールなど、保温性の高い防寒着。" },
+          { label: "食", icon: "🍽️", text: "寒さに強いライ麦やじゃがいも、保存のきく燻製や塩漬け料理。" },
+          { label: "住", icon: "🏠", text: "豊富な木材を利用した[[丸太小屋]]。寒さを防ぐ[[二重窓]]や、永久凍土の熱による建物の沈下を防ぐ工夫がある。" }
+        ]
+      },
+      {
+        id: 'polar',
+        title: "寒帯",
+        icon: "❄️",
+        color: "bg-blue-500",
+        lightColor: "bg-blue-50",
+        description: "一年中寒さが厳しく、農業ができない。最暖月の平均気温が10度未満。",
+        features: [
+          "[[ツンドラ気候]] ：短い夏の間だけ、地表の氷が解けて苔類が生える。",
+          "[[氷雪気候]] ：一年中雪と氷に覆われ、植物はまったく育たない。"
+        ],
+        lifestyle: [
+          { label: "衣", icon: "👕", text: "アザラシなどの毛皮を用いた機能的な防寒着。" },
+          { label: "食", icon: "🍽️", text: "かつてはアザラシやトナカイの狩猟や魚釣りが中心。現在は輸入食品も多い。" },
+          { label: "住", icon: "🏠", text: "かつては雪のブロックを積んだ[[イグルー]]やテントが使われたが、現在は断熱材の入った近代的な家に住む。" }
+        ]
+      },
+      {
+        id: 'alpine',
+        title: "高山気候",
+        icon: "⛰️",
+        color: "bg-purple-500",
+        lightColor: "bg-purple-50",
+        description: "標高が高いため、同じ緯度の低地よりも気温が低い。アンデス山脈など。",
+        features: [
+          "赤道に近い地域でも一年中[[常春]]のような涼しい気候になる。一日の気温差が大きい。"
+        ],
+        lifestyle: [
+          { label: "衣", icon: "👕", text: "寒暖差に対応するため、[[ポンチョ]]などの着脱しやすい服。素材には[[アルパカ]]やリャマの毛が使われる。" },
+          { label: "食", icon: "🍽️", text: "寒さに強い[[じゃがいも]]や[[とうもろこし]]。" },
+          { label: "住", icon: "🏠", text: "日中の熱を蓄え、夜の寒さを防ぐ[[石造り]]の家。酸素が薄いため、高地に順応した生活を送る。" }
+        ]
+      }
+    ];
+
+    const BlankWord = ({ word, globalAction }) => {
+      const [isRevealed, setIsRevealed] = useState(false);
+
+      useEffect(() => {
+        if (globalAction) {
+          setIsRevealed(globalAction.type === 'reveal');
+        }
+      }, [globalAction]);
+
+      return (
+        <span
+          onClick={() => setIsRevealed(!isRevealed)}
+          className={`inline-block mx-1 px-2 py-0.5 rounded-md cursor-pointer transition-all duration-200 select-none shadow-sm ${
+            isRevealed
+              ? 'bg-red-50 text-red-600 border border-red-200 font-bold'
+              : 'bg-slate-300 text-slate-300 border border-slate-300 hover:bg-slate-400 hover:text-slate-400 hover:border-slate-400'
+          }`}
+          style={{ minWidth: '3rem', textAlign: 'center' }}
+        >
+          {word}
+        </span>
+      );
+    };
+
+    const InteractiveText = ({ text, globalAction }) => {
+      const parts = text.split(/\[\[(.*?)\]\]/g);
+      return (
+        <span className="leading-relaxed">
+          {parts.map((part, index) => {
+            if (index % 2 === 1) {
+              return <BlankWord key={index} word={part} globalAction={globalAction} />;
+            }
+            return <span key={index}>{part}</span>;
+          })}
+        </span>
+      );
+    };
+
+    function App() {
+      const [globalAction, setGlobalAction] = useState(null);
+      const [activeIndex, setActiveIndex] = useState(0);
+
+      const handleRevealAll = () => setGlobalAction({ type: 'reveal', timestamp: Date.now() });
+      const handleHideAll = () => setGlobalAction({ type: 'hide', timestamp: Date.now() });
+
+      // ユーザーの最初のアクションで自動フルスクリーンにする処理
+      useEffect(() => {
+        const requestFS = () => {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(err => {
+              console.warn('全画面表示の初期化に失敗しました。ブラウザの制限かもしれません:', err);
+            });
+          }
+          document.removeEventListener('click', requestFS);
+          document.removeEventListener('keydown', requestFS);
+        };
+
+        document.addEventListener('click', requestFS);
+        document.addEventListener('keydown', requestFS);
+
+        return () => {
+          document.removeEventListener('click', requestFS);
+          document.removeEventListener('keydown', requestFS);
+        };
+      }, []);
+
+      const activeClimate = climateData[activeIndex];
+
+      return (
+        <div className="h-screen w-full bg-slate-50 flex flex-col overflow-hidden" style={{ fontWeight: 600 }}>
+          
+          {/* ヘッダー */}
+          <header className="bg-white shadow-sm px-4 py-2 shrink-0 z-10">
+            <div className="max-w-7xl mx-auto flex items-center justify-between">
+              
+              {/* 左側：トップに戻るボタン ＆ タイトル */}
+              <div className="flex items-center gap-4">
+                <a 
+                  href="index.html" 
+                  className="flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-sm font-bold transition-colors shadow-sm no-underline"
+                >
+                  ◀ トップに戻る
+                </a>
+                <h1 className="text-xl font-bold text-slate-800 flex items-center gap-2 m-0">
+                  🌍 世界の気候 要点暗記
+                </h1>
+              </div>
+
+              {/* 右側：表示切り替えボタン */}
+              <div className="flex gap-2">
+                <button 
+                  onClick={handleRevealAll}
+                  className="flex items-center gap-1 bg-red-100 hover:bg-red-200 text-red-700 px-3 py-1.5 rounded-lg text-sm font-bold transition-colors shadow-sm"
+                >
+                  👁️ すべて表示
+                </button>
+                <button 
+                  onClick={handleHideAll}
+                  className="flex items-center gap-1 bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 rounded-lg text-sm font-bold transition-colors shadow-sm"
+                >
+                  🙈 すべて隠す
+                </button>
+              </div>
+
+            </div>
+          </header>
+
+          {/* メインエリア */}
+          <main className="flex-1 flex flex-col w-full max-w-7xl mx-auto p-4 min-h-0">
+            
+            {/* ナビゲーションタブ */}
+            <div className="flex overflow-x-auto pb-2 mb-2 hide-scrollbar gap-2 shrink-0 snap-x">
+              {climateData.map((climate, index) => (
+                <button
+                  key={climate.id}
+                  onClick={() => setActiveIndex(index)}
+                  className={`snap-start flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl font-bold transition-all duration-300 ${
+                    activeIndex === index
+                      ? `${climate.color} text-white shadow-md transform scale-105`
+                      : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+                  }`}
+                >
+                  <span>{climate.icon}</span>
+                  {climate.title}
+                </button>
+              ))}
+            </div>
+
+            {/* コンテンツエリア */}
+            <div 
+              key={activeClimate.id} 
+              className="flex-1 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col animate-in fade-in duration-500 min-h-0"
+            >
+              {/* タイトルバナー */}
+              <div className={`${activeClimate.lightColor} px-5 py-3 border-b border-slate-100 flex items-center gap-3 shrink-0`}>
+                <div className={`p-2 rounded-full ${activeClimate.color} text-white shadow-sm flex-shrink-0 text-xl`}>
+                  <span>{activeClimate.icon}</span>
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold mb-0.5">
+                    {activeClimate.title}
+                  </h2>
+                  <p className="text-slate-700 text-sm">
+                    {activeClimate.description}
+                  </p>
+                </div>
+              </div>
+
+              {/* 左右分割（2カラム）エリア */}
+              <div className="flex-1 p-4 md:p-6 flex flex-col md:flex-row gap-6 min-h-0">
+                
+                {/* 左側：気候の特色 */}
+                <section className="w-full md:w-1/2 flex flex-col min-h-0">
+                  <h3 className="text-lg font-bold flex items-center gap-2 mb-3 text-slate-800 border-b-2 border-slate-100 pb-2 shrink-0">
+                    ✅ 気候の特色
+                  </h3>
+                  <ul className="flex-1 overflow-y-auto custom-scroll space-y-3 pr-2">
+                    {activeClimate.features.map((feature, idx) => (
+                      <li key={idx} className="bg-slate-50 p-4 rounded-xl border border-slate-100 text-base">
+                        <InteractiveText text={feature} globalAction={globalAction} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+
+                {/* 右側：衣・食・住 */}
+                <section className="w-full md:w-1/2 flex flex-col min-h-0">
+                  <h3 className="text-lg font-bold flex items-center gap-2 mb-3 text-slate-800 border-b-2 border-slate-100 pb-2 shrink-0">
+                    🏠 衣・食・住
+                  </h3>
+                  <div className="flex-1 overflow-y-auto custom-scroll flex flex-col gap-3 pr-2">
+                    {activeClimate.lifestyle.map((item, idx) => (
+                      <div key={idx} className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex flex-col gap-2 text-base">
+                        <div className="flex items-center gap-2 text-slate-700 w-fit">
+                          <span>{item.icon}</span>
+                          <span className="font-bold border-b border-slate-400">{item.label}</span>
+                        </div>
+                        <div className="text-slate-800 pl-1">
+                          <InteractiveText text={item.text} globalAction={globalAction} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+              </div>
+            </div>
+          </main>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
